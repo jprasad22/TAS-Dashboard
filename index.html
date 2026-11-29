@@ -1708,7 +1708,7 @@ const LEAGUE_SETTINGS = {
     const p = CURRENT_SEASON.prizes, $ = n => '$' + n.toLocaleString('en-US');
     return `<div class="settings-subhead">${CURRENT_SEASON.year} Prize Pool &mdash; ${$(p.champion + p.regularSeason + p.highScore)} (12 teams &times; ${CURRENT_SEASON.leagueFeeAmount} league fee)</div>\n<ul>\n` +
       `<li><b>Champion</b> (wins the playoffs): <b>${$(p.champion)}</b></li>\n<li><b>First place, regular season</b>: <b>${$(p.regularSeason)}</b></li>\n` +
-      `<li><b>Most points in one week</b>: <b>${$(p.highScore)}</b></li>\n</ul>`;
+      `<li><b>Most points in one week</b> (any week, playoffs included): <b>${$(p.highScore)}</b></li>\n</ul>`;
   })(),
   draftOrder: "<div class=\"settings-subhead\">From the 2027 Draft On (league vote, Nov 2026: 7&ndash;5)</div>\n<ul>\n<li>Draft order is set by the previous season&rsquo;s results, not a random draw.</li>\n<li><b>Pick 1:</b> the Toilet Bowl winner.</li>\n<li><b>Picks 2&ndash;4:</b> the rest of the Toilet Bowl, in order of finish.</li>\n<li><b>Picks 5&ndash;12:</b> the 8 playoff teams, in order of playoff finish (8th place picks 5th &hellip; the champion picks 12th).</li>\n</ul>\n<div class=\"settings-subhead\">How Every Place Is Decided</div>\n<ul>\n<li><b>Toilet Bowl</b> (the 4 non-playoff teams, no bye): <b>Week 15</b> &mdash; first round. <b>Week 16</b> &mdash; the first-round winners play for the Toilet Bowl title (picks 1&ndash;2); the first-round losers play each other (picks 3&ndash;4), and the loser of that game finishes <b>last in the league</b> and takes the punishment. Toilet Bowl teams have no game in Week 17.</li>\n<li><b>Playoffs</b> (8 teams): <b>Week 15</b> &mdash; quarterfinals. <b>Week 16</b> &mdash; semifinals, and the quarterfinal losers play each other. <b>Week 17</b> &mdash; the final (1st/2nd), 3rd-place game, 5th-place game and 7th-place game. So places 1&ndash;8 are all settled on the field.</li>\n<li>Why: an anti-tanking incentive &mdash; missing the playoffs never makes losing worth it, because winning the Toilet Bowl earns the first pick.</li>\n</ul>\n<div class=\"settings-subhead\">2026 Draft</div>\n<ul>\n<li>The 2026 order was set by the F1 Dutch Grand Prix result (Aug 23, 2026).</li>\n</ul>",
   goodToKnow: "<ul>\n<li><b>The Ask tab isn&rsquo;t AI</b> &mdash; it&rsquo;s a lookup tool that recognizes known question patterns (manager names, years, stats, rules). If it doesn&rsquo;t understand something, it says so rather than guessing.</li>\n<li><b>Live data</b> (this week&rsquo;s standings and scoreboard, the NFL ticker, and 2026+ draft results) is pulled live from Sleeper (and ESPN for the NFL ticker). If their systems are slow or briefly wrong, this dashboard will reflect that.</li>\n<li><b>Standings ties stay ties, on purpose.</b> If two teams are tied on both wins and points, they&rsquo;ll show at the same rank &mdash; not resolved by points against. Same logic as a regular-season NFL game itself being allowed to end in a tie.</li>\n<li><b>The NFL ticker uses an unofficial, undocumented ESPN source.</b> It could stop working without warning &mdash; that&rsquo;s a limitation of the source, not necessarily something broken here.</li>\n<li><b>The Trade Analyzer&rsquo;s compliance checker</b> automatically checks the year rule and pick-for-pick for the trade being built right now; the Pick Compliance tab tracks every completed trade and what each team holds. It can&rsquo;t verify no-side-deals at all &mdash; confirm that manually.</li>\n<li><b>Player and pick trade values</b> come from FantasyCalc, a third-party crowd-sourced site &mdash; a reference point, not an official or binding valuation.</li>\n<li><b>2012&ndash;2025 seasons are fully validated, start to finish, including playoffs.</b> 2026 is being added week by week as it's actually played &mdash; Stats, Head-to-Head, and Power Rankings for 2026 reflect completed weeks only, and won't have a final standings/champion until the season (playoffs included) actually finishes.</li>\n</ul>",
@@ -1726,7 +1726,7 @@ document.getElementById('seasonNumberLabel').textContent = `SEASON #${CURRENT_SE
 // "Last updated" = when this file was last changed, not page-load time. Update BUILD_DATE with
 // every change to this file. Date only, no time of day (a guessed clock time was wrong before),
 // and use the Eastern-time date -- a UTC clock shows tomorrow's date after 8 PM Eastern.
-const BUILD_DATE = "2026-11-24";
+const BUILD_DATE = "2026-11-29";
 document.getElementById('lastRefreshed').textContent = 'Last updated ' + new Date(BUILD_DATE + 'T12:00:00').toLocaleDateString('en-US', {
   month: 'short', day: 'numeric', year: 'numeric',
 });
@@ -3797,7 +3797,7 @@ function prizeWatchRows(season) {
       detail: `${recordStr(lead[0].w, lead[0].l, lead[0].t)}, ${fmt(lead[0].pf, 1)} points for. ${regDetail}` },
     { prize: 'Most points in one week', amount: money(P.highScore), who: top.length ? top[0].manager : '&mdash;',
       detail: top.length ? `${fmt(top[0].score, 2)} in ${wk(top[0])}.` + (top[1] ? ` Next best: ${fmt(top[1].score, 2)} (${top[1].manager}, ${wk(top[1])}).` : '') +
-        (finished ? ' Season over &mdash; prize won.' : '') : '' },
+        (finished ? ' Season over &mdash; prize won.' : ' Playoff weeks count too.') : '' },
   ];
 }
 
@@ -4599,7 +4599,7 @@ function askAnswer(raw) {
   if (/\b(prizes?|payouts?|prize money|winnings|purse)\b|how much (does|do|did|will) (the )?(champion|winner|first place|1st place)|\b(champion|winner) (gets?|wins?|makes?|takes? home)\b/.test(lower) &&
       !/\b(cost|join|fee|dues)\b/.test(lower) && !mgrs.length && !player && CURRENT_SEASON.prizes) {
     const P = CURRENT_SEASON.prizes, money = n => '$' + n.toLocaleString('en-US');
-    return `${CURRENT_SEASON.year} prizes (${money(P.champion + P.regularSeason + P.highScore)} pot): champion ${money(P.champion)}; first place in the regular season ${money(P.regularSeason)}; most points in one week ${money(P.highScore)}.`;
+    return `${CURRENT_SEASON.year} prizes (${money(P.champion + P.regularSeason + P.highScore)} pot): champion ${money(P.champion)}; first place in the regular season ${money(P.regularSeason)}; most points in one week ${money(P.highScore)} (playoff weeks count).`;
   }
 
   // "Who won the championship" with no year = the most recent champion (not the career title leaders).
