@@ -529,6 +529,10 @@
   }
   .sub-tab-btn:hover { color: var(--ink); }
   .sub-tab-btn.active { color: var(--amber); border-bottom-color: var(--amber); }
+  .tp-nav { margin-bottom: 10px; }
+  .tp-nav .sub-tab-btn { font-size: 12px; padding: 6px 12px; }
+  .tp-pos-nav { border-bottom: none; gap: 2px; }
+  .tp-pos-nav .sub-tab-btn { font-family:'JetBrains Mono'; padding: 4px 10px; }
 
   /* ---------- Live brackets + prize watch ---------- */
   .lb-section { margin-bottom: 18px; }
@@ -618,6 +622,7 @@
     .tab-btn { padding: 9px 10px; font-size: 12px; }
     .sub-tab-nav { flex-wrap: wrap; overflow-x: visible; }
     .sub-tab-btn { padding: 9px 10px; font-size: 12px; }
+    .tp-nav .sub-tab-btn { padding: 6px 7px; font-size: 11px; }
     .link-btn { padding: 6px 2px; display: inline-block; }
     .ask-chip { padding: 8px 14px; }
     .trade-roster-chip { padding: 6px 11px; }
@@ -1145,10 +1150,23 @@
             <div class="table-card" id="seasonTopPlayersCard" style="overflow-x:auto;display:none;margin-top:16px;">
               <div class="table-head">
                 <h2 id="seasonTopPlayersTitle">Top Fantasy Players</h2>
-                <div class="hint">season total in our league's scoring, live from Sleeper &mdash; every NFL player, rostered or not</div>
+                <div class="hint" id="seasonTopPlayersHint">season total in our league's scoring, live from Sleeper &mdash; every NFL player, rostered or not</div>
+              </div>
+              <div class="sub-tab-nav tp-nav" id="topPlayersNav">
+                <button class="sub-tab-btn active" data-tpview="overall">Overall</button>
+                <button class="sub-tab-btn" data-tpview="position">By Position</button>
+                <button class="sub-tab-btn" data-tpview="lineup">Best Lineup</button>
+              </div>
+              <div class="sub-tab-nav tp-nav tp-pos-nav" id="topPlayersPosNav" style="display:none;">
+                <button class="sub-tab-btn active" data-tppos="QB">QB</button>
+                <button class="sub-tab-btn" data-tppos="RB">RB</button>
+                <button class="sub-tab-btn" data-tppos="WR">WR</button>
+                <button class="sub-tab-btn" data-tppos="TE">TE</button>
+                <button class="sub-tab-btn" data-tppos="K">K</button>
+                <button class="sub-tab-btn" data-tppos="DEF">DEF</button>
               </div>
               <table>
-                <thead><tr><th>#</th><th style="text-align:left;cursor:default;">Player</th><th style="text-align:left;cursor:default;">Manager</th><th>GP</th><th>Pts</th></tr></thead>
+                <thead id="seasonTopPlayersHead"><tr><th>#</th><th style="text-align:left;cursor:default;">Player</th><th style="text-align:left;cursor:default;">Manager</th><th>GP</th><th>Pts</th></tr></thead>
                 <tbody id="seasonTopPlayersBody"></tbody>
               </table>
             </div>
@@ -1726,7 +1744,7 @@ document.getElementById('seasonNumberLabel').textContent = `SEASON #${CURRENT_SE
 // "Last updated" = when this file was last changed, not page-load time. Update BUILD_DATE with
 // every change to this file. Date only, no time of day (a guessed clock time was wrong before),
 // and use the Eastern-time date -- a UTC clock shows tomorrow's date after 8 PM Eastern.
-const BUILD_DATE = "2026-12-01";
+const BUILD_DATE = "2026-12-05";
 document.getElementById('lastRefreshed').textContent = 'Last updated ' + new Date(BUILD_DATE + 'T12:00:00').toLocaleDateString('en-US', {
   month: 'short', day: 'numeric', year: 'numeric',
 });
@@ -3708,7 +3726,7 @@ function seasonTopTeamScores(season, n) {
 }
 
 // Season-total fantasy points for every NFL player in the stats feed, scored with leaguePoints() (the
-// same scoring that matched Sleeper's weekly league points exactly). ownerOf: player_id -> manager.
+// same scoring that matched Sleeper's weekly league points exactly). ownerOf: player_id -> manager.  n omitted = every player.
 function seasonTopPlayers(statRows, scoring, ownerOf, n) {
   return statRows.filter(r => r && r.stats && r.player).map(r => ({
     id: r.player_id,
@@ -3739,6 +3757,46 @@ function renderSeasonTopScores() {
   document.getElementById('seasonHighsWrap').style.display = '';
 }
 
+// One view of the Top Fantasy Players card. all: every player, sorted by season points (seasonTopPlayers).
+// overall = top 10 of everyone; position = top 10 at one position; lineup = the best possible starting
+// lineup from every NFL player this season, filled by the same bestLineup()/LINEUP_SLOTS as the All-Time Team.
+function topPlayersView(all, view, pos, season) {
+  const mgrCell = p => p.manager ? `<div class="manager-cell"><span class="dot" style="background:${managerColor[p.manager] || 'var(--ink)'}"></span>${p.manager}</div>` : '<span style="color:var(--chalk-dim);">Free agent</span>';
+  const playerCell = p => `<td style="text-align:left;white-space:nowrap;"><b>${p.name}</b> <span style="color:var(--chalk-dim);font-size:11px;">${p.pos}${p.team ? ' &middot; ' + p.team : ''}</span></td>`;
+  const row = (first, p) => `
+    <tr>
+      <td>${first}</td>
+      ${playerCell(p)}
+      <td style="text-align:left;">${mgrCell(p)}</td>
+      <td>${p.gp}</td>
+      <td style="font-family:'JetBrains Mono';"><b>${fmt(p.pts, 1)}</b></td>
+    </tr>`;
+  const head = first => `<tr><th>${first}</th><th style="text-align:left;cursor:default;">Player</th><th style="text-align:left;cursor:default;">Manager</th><th>GP</th><th>Pts</th></tr>`;
+  const live = 'season total in our league&rsquo;s scoring, live from Sleeper';
+  if (view === 'lineup') {
+    const lineup = bestLineup(all.map(p => ({ ...p, player: p.name, season })), false);
+    const total = lineup.reduce((n, l) => n + (l.row ? l.row.pts : 0), 0);
+    const counts = {};
+    LINEUP_SLOTS.forEach(s => { counts[s] = (counts[s] || 0) + 1; });
+    const slots = Object.entries(counts).map(([s, n]) => (n > 1 ? n + ' ' : '') + s).join(', ');
+    return {
+      hint: `best possible starting lineup this season (${slots}), any NFL player &mdash; ${live}`,
+      head: head('Slot'),
+      body: lineup.map(({ slot, row: p }) => p ? row(slot, p) : '').join('') + `
+    <tr style="border-top:2px solid var(--line);">
+      <td></td><td style="text-align:left;"><b>Total</b></td><td></td><td></td>
+      <td style="font-family:'JetBrains Mono';"><b>${fmt(total, 1)}</b></td>
+    </tr>`,
+    };
+  }
+  const list = view === 'position' ? all.filter(p => p.pos === pos) : all;
+  return {
+    hint: view === 'position' ? `top ${pos}s &mdash; ${live}, rostered or not` : `${live} &mdash; every NFL player, rostered or not`,
+    head: head('#'),
+    body: list.slice(0, 10).map((p, i) => row(i + 1, p)).join(''),
+  };
+}
+
 // Loads after the standings are showing (the stats feed is about the size of the projections feed);
 // a failure just leaves the players card hidden.
 async function renderSeasonTopPlayers(rosters, managerByRoster) {
@@ -3751,17 +3809,22 @@ async function renderSeasonTopPlayers(rosters, managerByRoster) {
   ]);
   const ownerOf = {};
   rosters.forEach(r => (r.players || []).forEach(pid => { ownerOf[pid] = managerByRoster[r.roster_id]; }));
-  const top = seasonTopPlayers(stats, league.scoring_settings, ownerOf, 10);
-  if (!top.length) return;
+  const all = seasonTopPlayers(stats, league.scoring_settings, ownerOf);
+  if (!all.length) return;
   document.getElementById('seasonTopPlayersTitle').textContent = `Top Fantasy Players, ${season}`;
-  document.getElementById('seasonTopPlayersBody').innerHTML = top.map((p, i) => `
-    <tr>
-      <td>${i + 1}</td>
-      <td style="text-align:left;white-space:nowrap;"><b>${p.name}</b> <span style="color:var(--chalk-dim);font-size:11px;">${p.pos}${p.team ? ' &middot; ' + p.team : ''}</span></td>
-      <td style="text-align:left;">${p.manager ? `<div class="manager-cell"><span class="dot" style="background:${managerColor[p.manager] || 'var(--ink)'}"></span>${p.manager}</div>` : '<span style="color:var(--chalk-dim);">Free agent</span>'}</td>
-      <td>${p.gp}</td>
-      <td style="font-family:'JetBrains Mono';"><b>${fmt(p.pts, 1)}</b></td>
-    </tr>`).join('');
+  let view = 'overall', pos = 'QB';
+  const draw = () => {
+    document.getElementById('topPlayersPosNav').style.display = view === 'position' ? '' : 'none';
+    document.querySelectorAll('#topPlayersNav .sub-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tpview === view));
+    document.querySelectorAll('#topPlayersPosNav .sub-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tppos === pos));
+    const v = topPlayersView(all, view, pos, season);
+    document.getElementById('seasonTopPlayersHint').innerHTML = v.hint;
+    document.getElementById('seasonTopPlayersHead').innerHTML = v.head;
+    document.getElementById('seasonTopPlayersBody').innerHTML = v.body;
+  };
+  document.querySelectorAll('#topPlayersNav .sub-tab-btn').forEach(b => b.addEventListener('click', () => { view = b.dataset.tpview; draw(); }));
+  document.querySelectorAll('#topPlayersPosNav .sub-tab-btn').forEach(b => b.addEventListener('click', () => { pos = b.dataset.tppos; draw(); }));
+  draw();
   document.getElementById('seasonTopPlayersCard').style.display = '';
   document.getElementById('seasonHighsWrap').style.display = '';
 }
