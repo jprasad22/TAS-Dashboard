@@ -1744,7 +1744,7 @@ document.getElementById('seasonNumberLabel').textContent = `SEASON #${CURRENT_SE
 // "Last updated" = when this file was last changed, not page-load time. Update BUILD_DATE with
 // every change to this file. Date only, no time of day (a guessed clock time was wrong before),
 // and use the Eastern-time date -- a UTC clock shows tomorrow's date after 8 PM Eastern.
-const BUILD_DATE = "2026-12-05";
+const BUILD_DATE = "2026-12-08";
 document.getElementById('lastRefreshed').textContent = 'Last updated ' + new Date(BUILD_DATE + 'T12:00:00').toLocaleDateString('en-US', {
   month: 'short', day: 'numeric', year: 'numeric',
 });
@@ -4692,7 +4692,7 @@ function askAnswer(raw) {
   const seasonWord = /\b(season|year)\b/.test(lower.replace(/\b(this|last|current|regular|\d{4}) (season|year)\b/g, ''));
   // "Week N" with no year means the same season a week lookup would use (this season if played).
   const weekSeason = n => GAMES.some(g => g.season === CURRENT_SEASON.year && g.week === n) ? CURRENT_SEASON.year : latestFinishedSeason();
-  if (mgrs.length <= 1 && !seasonWord && !q.against && (q.single || q.scoreRecord || ((mgrs.length === 1 || q.playoffs || q.regular) && (wantsWin || wantsLoss || wantsClose)))) {
+  if (mgrs.length <= 1 && !seasonWord && !q.against && (q.single || q.scoreRecord || ((mgrs.length === 1 || q.playoffs || q.regular || q.week) && (wantsWin || wantsLoss || wantsClose)))) {
     const inSeason = yr || (q.week ? weekSeason(q.week) : null);
     const rows = managerGames(r => (!mgrs.length || r.m === mgrs[0]) && (!inSeason || r.season === inSeason) && (!q.week || r.week === q.week) &&
       (q.playoffs ? r.type === 'playoff' : q.regular ? r.type === 'regular' : true));
@@ -4756,7 +4756,7 @@ function askAnswer(raw) {
   if (q.streak && !q.week && mgrs.length <= 1 && !/power|keeper/.test(lower)) {
     const losing = q.losing || /\blos(s|ses|ing)\b/.test(lower);
     const hit = r => losing ? r.lost : r.won;
-    const gamesOf = m => managerGames(r => r.m === m && (!yr || r.season === yr) && (q.playoffs ? r.type === 'playoff' : true))
+    const gamesOf = m => managerGames(r => r.m === m && (!yr || r.season === yr) && (q.playoffs ? r.type === 'playoff' : q.regular ? r.type === 'regular' : true))
       .sort((a, b) => a.season - b.season || a.week - b.week);
     const currentRun = m => { const gs = gamesOf(m).filter(r => r.season === CURRENT_SEASON.year); let n = 0; for (let i = gs.length - 1; i >= 0 && hit(gs[i]); i--) n++; return { gs, n }; };
     const now = /\b(current|currently|active|right now|ongoing)\b|\b(is|are) (anyone|anybody|someone|any team) on\b|\bwho('s| is) on a\b/.test(lower);
@@ -4789,7 +4789,7 @@ function askAnswer(raw) {
     });
     if (!best.length) return `${mgrs[0] || 'No one'} has no ${losing ? 'losses' : 'wins'} on record${yr ? ' in ' + yr : ''}.`;
     const span = b => b.start.season === b.end.season ? `${b.end.season}, Weeks ${b.start.week}–${b.end.week}` : `${b.start.season} Week ${b.start.week} – ${b.end.season} Week ${b.end.week}`;
-    return `${mgrs.length ? `${mgrs[0]}'s longest` : 'Longest'} ${losing ? 'losing' : 'winning'} streak${yr ? ` in ${yr}` : across ? ' across seasons' : ''}: ${best[0].len} straight -- ` +
+    return `${mgrs.length ? `${mgrs[0]}'s longest` : 'Longest'}${q.regular ? ' regular-season' : q.playoffs ? ' playoff' : ''} ${losing ? 'losing' : 'winning'} streak${yr ? ` in ${yr}` : across ? ' across seasons' : ''}: ${best[0].len} straight -- ` +
       best.slice(0, 3).map(b => `${mgrs.length ? '' : b.m + ' '}(${span(b)})`).join('; ') + '.';
   }
 
@@ -4931,7 +4931,7 @@ function askAnswer(raw) {
   // ===== General answers =====
 
   // Who has the best record against one manager ("who owns Gurminder head to head").
-  if (mgrs.length === 1 && !player && (/\bwho\b/.test(lower) || /\bnemesis\b/.test(lower)) && /\bhead.to.head\b|\bh2h\b|\bnemesis\b|\bowns\b|\bbest record (against|vs\.?|over)\b|\bmost wins (against|vs\.?|over)\b|\bbeat(en)? \w+( \w+)? the most\b/.test(lower)) {
+  if (mgrs.length === 1 && !player && (/\bwho\b/.test(lower) || /\bnemesis\b/.test(lower)) && /\bhead.to.head\b|\bh2h\b|\bnemesis\b|\bowns\b|\bbest record (against|vs\.?|over)\b|\bmost wins (against|vs\.?|over)\b|\bwon the most (games |matchups )?(against|vs\.?|over)\b|\bbeat(en)? \w+( \w+)? the most\b/.test(lower)) {
     const m = mgrs[0];
     const type = q.playoffs ? 'playoff' : q.regular ? 'regular' : 'all';
     const rows = managers.filter(o => o !== m).map(o => {
@@ -4939,11 +4939,16 @@ function askAnswer(raw) {
       let w = 0, l = 0, t = 0;
       gs.forEach(g => { const so = g.mA === o ? g.sA : g.sB, sm = g.mA === o ? g.sB : g.sA; if (so > sm) w++; else if (sm > so) l++; else t++; });
       return { o, w, l, t, n: gs.length, pct: winPctOf(w, l, t) };
-    }).filter(r => r.n).sort((a, b) => b.pct - a.pct || b.w - a.w);
+    }).filter(r => r.n);
+    // "Most wins against X" / "won the most games against X" ranks by wins; otherwise by win %.
+    const byWins = /\bmost wins\b|\bwon the most\b|\bbeat(en)? \w+( \w+)? the most\b/.test(lower);
+    rows.sort((a, b) => byWins ? b.w - a.w || b.pct - a.pct : b.pct - a.pct || b.w - a.w);
     const when = (yr ? ` in ${yr}` : ' all-time') + (q.playoffs ? ' in the playoffs' : q.regular ? ' in the regular season' : '');
     if (!rows.length) return `${m} has no games on record${when}.`;
     const top = rows.filter(r => r.pct === rows[0].pct && r.w === rows[0].w);
     const line = r => `${r.o} ${recordStr(r.w, r.l, r.t)}`;
+    if (byWins) return `Most wins against ${m}${when}: ${top.map(r => `${r.o}, ${r.w}`).join(' & ')} (${recordStr(top[0].w, top[0].l, top[0].t)}).` +
+      (rows.length > top.length ? ` Next: ${rows.slice(top.length, top.length + 2).map(line).join('; ')}.` : '');
     return `Best record against ${m}${when}: ${top.map(line).join(' & ')} (${(top[0].pct * 100).toFixed(0)}%).` +
       (rows.length > top.length ? ` Next: ${rows.slice(top.length, top.length + 2).map(line).join('; ')}.` : '');
   }
@@ -5014,6 +5019,31 @@ function askAnswer(raw) {
   // Draft order for a year
   if (yr && DRAFTS[yr] && !mgrs.length && /(draft order|drafting first|first pick|draft position)/.test(lower)) {
     return `${yr} draft order: ` + DRAFTS[yr].draft_order.map((t,i) => `${i+1}. ${managerForTeam(yr,t)}`).join(', ');
+  }
+
+  // Regular-season placement: "who finished first in the regular season in 2022", "who won the regular season in 2022".
+  // Uses Regular Season Standings (record, then points for), not the playoff result.
+  const noLastYear = lower.replace(/\blast (year|season)('s)?\b/g, '');
+  if (!mgrs.length && yr && q.regular && !q.playoffs && /\b(first|1st|last|won|win|winner|top|champ(ion)?s?)\b/.test(noLastYear) && /\b(finish(ed)?|came|placed?|won|win|winner|top|champ(ion)?s?)\b/.test(noLastYear)) {
+    if (!finishedSet.has(yr)) return RAW.some(d => d.season === yr) ? `The ${yr} regular season isn't final yet -- check the Live Standings.` : null;
+    const rows = RAW.filter(d => d.season === yr && d.category === 'Regular Season Standings');
+    const lastQ = /\blast\b/.test(noLastYear), n = lastQ ? rows.length : 1;
+    const r = rows.find(d => d.value === n);
+    if (r) {
+      const champ = RAW.find(d => d.season === yr && d.category === 'Playoff Standings' && d.value === 1);
+      return `${r.manager} finished ${lastQ ? 'last' : '1st'} in the ${yr} regular season, playing as "${r.team}".` +
+        (!lastQ && champ ? (champ.manager === r.manager ? ' He also won the championship.' : ` ${champ.manager} won the championship.`) : '');
+    }
+  }
+
+  // "What place did X finish in 2015" / "where did X finish in 2015": final place (Playoff Standings).
+  if (mgrs.length === 1 && yr && !q.regular && /\b(what|which) (place|position|spot)\b.*\bfinish|\bwhere did\b.*\bfinish|\bwhat did\b.*\bfinish\b/.test(lower)) {
+    if (!finishedSet.has(yr)) return RAW.some(d => d.season === yr) ? `The ${yr} season is still in progress -- final places aren't set yet.` : null;
+    const r = RAW.find(d => d.season === yr && d.manager === mgrs[0] && d.category === 'Playoff Standings');
+    if (r) {
+      const n = r.value, of = RAW.filter(d => d.season === yr && d.category === 'Playoff Standings').length;
+      return `${mgrs[0]} finished ${n}${({ 1: 'st', 2: 'nd', 3: 'rd' })[n] || 'th'} of ${of} in ${yr}${n === 1 ? ' (champion)' : n === of ? ' (last -- the Sacko)' : ''}, playing as "${r.team}".`;
+    }
   }
 
   // Final placement in a season: "who finished last in 2022", "2024 runner-up", "who came 3rd in 2019".
@@ -5251,7 +5281,8 @@ function askAnswer(raw) {
   }
 
   // A manager's career regular-season record ("Mac's all time record", "Stuart Duncan career wins").
-  if (mgrs.length === 1 && !yr && !q.playoffs && (/\brecord\b/.test(lower) || /\b(career|all.time|lifetime|total|overall) (wins|losses|w-l)\b/.test(lower)) &&
+  if (mgrs.length === 1 && !yr && !q.playoffs && (/\brecord\b/.test(lower) || /\b(career|all.time|lifetime|total|overall) (wins|losses|w-l)\b/.test(lower) ||
+      /\bhow many (games|matchups) (has|have|did)\b.*\b(won|lost)\b/.test(lower)) &&
       !/\b(score|scoring|points?|streak|keeper|power|draft|lines?|spread|odds|best|worst|weeks?)\b/.test(lower)) {
     const m = mgrs[0];
     const sum = cat => RAW.filter(d => d.manager === m && d.category === cat).reduce((a, b) => a + b.value, 0);
@@ -5303,11 +5334,14 @@ function askAnswer(raw) {
   }
 
   // Points leader for one season ("who has scored the most points this season").
-  if (!mgrs.length && yr && /\b(most|fewest|least) (points|pts)\b|\bscored the (most|fewest|least)\b/.test(lower)) {
-    const rows = managers.map(m => ({ m, v: valueFor(m, yr, 'Pts For') })).filter(r => r.v !== null).sort((a, b) => least ? a.v - b.v : b.v - a.v);
+  // "Who leads the league in points (for)" with no year = this season, like points against.
+  const ptsLeadQ = !q.against && /\b(leads?|leading|led) the league in (points|pts|scoring)\b|\bleague leader in (points|scoring)\b/.test(lower);
+  if (!mgrs.length && (yr || ptsLeadQ) && (ptsLeadQ || /\b(most|fewest|least) (points|pts)\b|\bscored the (most|fewest|least)\b/.test(lower))) {
+    const pyr = yr || latestRawSeason;
+    const rows = managers.map(m => ({ m, v: valueFor(m, pyr, 'Pts For') })).filter(r => r.v !== null).sort((a, b) => least ? a.v - b.v : b.v - a.v);
     if (rows.length) {
-      const weeks = GAMES.filter(g => g.season === yr && g.type === 'regular').reduce((mx, g) => Math.max(mx, g.week), 0);
-      return `${least ? 'Fewest' : 'Most'} points in ${yr} (${finishedSet.has(yr) ? 'regular season' : `through Week ${weeks}`}): ` +
+      const weeks = GAMES.filter(g => g.season === pyr && g.type === 'regular').reduce((mx, g) => Math.max(mx, g.week), 0);
+      return `${least ? 'Fewest' : 'Most'} points in ${pyr} (${finishedSet.has(pyr) ? 'regular season' : `through Week ${weeks}`}): ` +
         `${rows.filter(r => r.v === rows[0].v).map(r => r.m).join(' & ')} -- ${fmt(rows[0].v, 1)}.`;
     }
   }
