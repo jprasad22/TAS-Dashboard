@@ -1986,7 +1986,7 @@
     {
       "q": "who has beaten Stuart the most",
       "expect": "answer",
-      "contains": "Best record against Stuart Duncan"
+      "contains": "Most wins against Stuart Duncan"
     },
     {
       "q": "Gurminder's nemesis",
@@ -2114,6 +2114,98 @@
       "q": "who won the championship",
       "expect": "answer",
       "contains": "Brad Harnum won the 2025 championship"
+    }
+  ],
+  "monthly_audit_2026_12": [
+    {
+      "q": "who finished first in the regular season in 2022",
+      "expect": "answer",
+      "contains": "Jazz Dhillon finished 1st in the 2022 regular season"
+    },
+    {
+      "q": "who won the regular season in 2022",
+      "expect": "answer",
+      "contains": "Jazz Dhillon finished 1st in the 2022 regular season"
+    },
+    {
+      "q": "who was the regular season champ in 2024",
+      "expect": "answer",
+      "contains": "Ben Matsumoto finished 1st in the 2024 regular season"
+    },
+    {
+      "q": "who finished last in the regular season in 2022",
+      "expect": "answer",
+      "contains": "Ian Singh finished last in the 2022 regular season"
+    },
+    {
+      "q": "who finished first in the regular season last year",
+      "expect": "answer",
+      "contains": "finished 1st in the 2025 regular season"
+    },
+    {
+      "q": "Romie's longest regular season losing streak",
+      "expect": "answer",
+      "contains": "8 straight -- (2023, Weeks 7–14)"
+    },
+    {
+      "q": "Romie's longest losing streak",
+      "expect": "answer",
+      "contains": "9 straight -- (2023, Weeks 7–16)"
+    },
+    {
+      "q": "what place did stuart duncan finish in 2015",
+      "expect": "answer",
+      "contains": "Stuart Duncan finished 9th of 12 in 2015"
+    },
+    {
+      "q": "where did stuart duncan finish in 2015",
+      "expect": "answer",
+      "contains": "Stuart Duncan finished 9th of 12 in 2015"
+    },
+    {
+      "q": "biggest blowout in week 8 2026",
+      "expect": "answer",
+      "contains": "Mac James beat Josh Dass 157.36–98.18"
+    },
+    {
+      "q": "biggest win in week 8 2026",
+      "expect": "answer",
+      "contains": "a margin of 59.18"
+    },
+    {
+      "q": "closest game in week 8 2026",
+      "expect": "answer",
+      "contains": "Stuart Duncan beat Lucas Blair 104.80–100.28"
+    },
+    {
+      "q": "how many games has Romie won in his career",
+      "expect": "answer",
+      "contains": "Romie Jassal's career regular-season record"
+    },
+    {
+      "q": "who leads the league in points for this season",
+      "expect": "answer",
+      "contains": "Most points in"
+    },
+    {
+      "q": "who leads the league in points",
+      "expect": "answer",
+      "contains": "Most points in"
+    },
+    {
+      "q": "who led the league in points in 2019",
+      "expect": "answer",
+      "contains": "Most points in 2019 (regular season): Mac James"
+    },
+    {
+      "q": "who has won the most games against josh dass",
+      "expect": "answer",
+      "contains": "Most wins against Josh Dass all-time: Jerome Prasad"
+    },
+    {
+      "q": "who has the best record against josh dass",
+      "expect": "answer",
+      "contains": "Best record against Josh Dass"
     }
   ]
 }
