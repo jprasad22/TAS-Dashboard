@@ -431,6 +431,78 @@
      "total": 220.5
     }
    ]
+  },
+  "14": {
+   "takenAt": "2026-12-13T14:25:20.548Z",
+   "note": "after the early games, before the 1 PM games",
+   "games": [
+    {
+     "mA": "Ben Matsumoto",
+     "mB": "Brad Harnum",
+     "favourite": "Brad Harnum",
+     "spread": 7,
+     "winA": 41,
+     "winB": 59,
+     "oddsA": "+142",
+     "oddsB": "−142",
+     "total": 233.5
+    },
+    {
+     "mA": "Mike Gostlin",
+     "mB": "Romie Jassal",
+     "favourite": "Mike Gostlin",
+     "spread": 6.5,
+     "winA": 58,
+     "winB": 42,
+     "oddsA": "−141",
+     "oddsB": "+141",
+     "total": 259
+    },
+    {
+     "mA": "Mac James",
+     "mB": "Jazz Dhillon",
+     "favourite": "Jazz Dhillon",
+     "spread": 20,
+     "winA": 26,
+     "winB": 74,
+     "oddsA": "+281",
+     "oddsB": "−281",
+     "total": 243.5
+    },
+    {
+     "mA": "Ian Singh",
+     "mB": "Lucas Blair",
+     "favourite": "Ian Singh",
+     "spread": 57,
+     "winA": 97,
+     "winB": 3,
+     "oddsA": "−2908",
+     "oddsB": "+2908",
+     "total": 236.5
+    },
+    {
+     "mA": "Gurminder Kambo",
+     "mB": "Josh Dass",
+     "favourite": "Gurminder Kambo",
+     "spread": 14,
+     "winA": 68,
+     "winB": 32,
+     "oddsA": "−208",
+     "oddsB": "+208",
+     "total": 215.5
+    },
+    {
+     "mA": "Jerome Prasad",
+     "mB": "Stuart Duncan",
+     "favourite": "Jerome Prasad",
+     "spread": 25.5,
+     "winA": 79,
+     "winB": 21,
+     "oddsA": "−380",
+     "oddsB": "+380",
+     "total": 263.5
+    }
+   ]
   }
  }
 }
