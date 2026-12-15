@@ -1744,7 +1744,7 @@ document.getElementById('seasonNumberLabel').textContent = `SEASON #${CURRENT_SE
 // "Last updated" = when this file was last changed, not page-load time. Update BUILD_DATE with
 // every change to this file. Date only, no time of day (a guessed clock time was wrong before),
 // and use the Eastern-time date -- a UTC clock shows tomorrow's date after 8 PM Eastern.
-const BUILD_DATE = "2026-12-08";
+const BUILD_DATE = "2026-12-15";
 document.getElementById('lastRefreshed').textContent = 'Last updated ' + new Date(BUILD_DATE + 'T12:00:00').toLocaleDateString('en-US', {
   month: 'short', day: 'numeric', year: 'numeric',
 });
@@ -3958,6 +3958,28 @@ async function renderLiveBrackets(leagueId, currentWeek) {
   card.style.display = '';
 }
 
+// A week's games as [[a, b], ...] Sleeper matchup rows (roster_id, points, starters). Regular season:
+// grouped by matchup_id. Playoff weeks: paired from winners_bracket/losers_bracket (round = week -
+// playoffStart + 1), with each team's row looked up by roster_id -- Sleeper's matchup_id can lag behind
+// the bracket (2026 Week 15 still had the old schedule's pairings after the brackets were set), while
+// the bracket is right as soon as it's seeded. In 2025 the two agreed for all three playoff weeks.
+// Shared by the scoreboard and tools/snapshot_lines.js.
+function weekPairs(matchups, week, playoffStart, winners, losers) {
+  const rows = matchups || [];
+  if (playoffStart && week >= playoffStart) {
+    const round = week - playoffStart + 1;
+    const byRoster = {}; rows.forEach(m => { byRoster[m.roster_id] = m; });
+    const games = [...(winners || []), ...(losers || [])].filter(g => g.r === round && g.t1 != null && g.t2 != null);
+    if (games.length) return games.map(g => [g.t1, g.t2].map(id => byRoster[id] || { roster_id: id, points: 0, starters: [] }));
+  }
+  const byMatchup = {};
+  rows.forEach(m => {
+    if (m.matchup_id === null || m.matchup_id === undefined) return;
+    (byMatchup[m.matchup_id] = byMatchup[m.matchup_id] || []).push(m);
+  });
+  return Object.keys(byMatchup).sort((a, b) => a - b).map(k => byMatchup[k]).filter(p => p.length === 2);
+}
+
 // This week's live matchups, kept for Ask ("who is Jazz playing this week"). Set by the scoreboard.
 let LIVE_WEEK = null;
 
@@ -3987,11 +4009,16 @@ async function initInSeasonScoreboard() {
     renderSeasonTopScores();   // likewise
     renderPrizeWatch();        // likewise
 
-    const [matchups, rosters, users] = await Promise.all([
+    const [matchups, rosters, users, league] = await Promise.all([
       fetchSleeperJson(`league/${SLEEPER_LEAGUE_ID}/matchups/${week}`),
       fetchSleeperJson(`league/${SLEEPER_LEAGUE_ID}/rosters`),
       fetchSleeperJson(`league/${SLEEPER_LEAGUE_ID}/users`),
+      fetchSleeperJson(`league/${SLEEPER_LEAGUE_ID}`),
     ]);
+    const playoffStart = league && league.settings && league.settings.playoff_week_start;
+    const [winners, losers] = playoffStart && week >= playoffStart
+      ? await Promise.all(['winners_bracket', 'losers_bracket'].map(b => fetchSleeperJson(`league/${SLEEPER_LEAGUE_ID}/${b}`).catch(() => [])))
+      : [[], []];
 
     const userById = {}; users.forEach(u => { userById[u.user_id] = SLEEPER_USERNAME_TO_MANAGER[u.display_name] || u.display_name; });
     const managerByRoster = {}; rosters.forEach(r => { managerByRoster[r.roster_id] = userById[r.owner_id] || `Roster ${r.roster_id}`; });
@@ -4053,13 +4080,7 @@ async function initInSeasonScoreboard() {
       return;
     }
 
-    const byMatchup = {};
-    matchups.forEach(m => {
-      if (m.matchup_id === null || m.matchup_id === undefined) return;
-      (byMatchup[m.matchup_id] = byMatchup[m.matchup_id] || []).push(m);
-    });
-
-    const pairs = Object.values(byMatchup).filter(p => p.length === 2);
+    const pairs = weekPairs(matchups, week, playoffStart, winners, losers);
     LIVE_WEEK = pairs.length ? { week, pairs: pairs.map(([a, b]) => [managerByRoster[a.roster_id], managerByRoster[b.roster_id], a.points || 0, b.points || 0]) } : null;
     if (!pairs.length) {
       statusEl.textContent = `Connected to Sleeper, but Week ${week}'s matchups aren't paired up yet.`;
