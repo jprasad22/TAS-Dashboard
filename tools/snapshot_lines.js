@@ -20,7 +20,7 @@ const force = args.includes('--force');
 
 const dash = loadDashboard({
   consts: ['PTS_ALLOW_TIERS', 'SLEEPER_USERNAME_TO_MANAGER', 'CURRENT_SEASON', 'SLEEPER_LEAGUE_ID', 'LINE_MODEL'],
-  functions: ['leaguePoints', 'normalCdf', 'fairMoneyline', 'h2hRecord', 'fetchSleeperJson', 'computeMatchupLines'],
+  functions: ['leaguePoints', 'normalCdf', 'fairMoneyline', 'h2hRecord', 'fetchSleeperJson', 'computeMatchupLines', 'weekPairs'],
 });
 
 (async () => {
@@ -40,11 +40,12 @@ const dash = loadDashboard({
   const saved = fs.existsSync(path) ? JSON.parse(fs.readFileSync(path)) : {};
   if (saved[season] && saved[season][week] && !force) { console.error(`Week ${week} already has a saved snapshot (${saved[season][week].takenAt}); use --force to replace it.`); process.exit(1); }
 
-  const [users, rosters, matchups] = await Promise.all(['users', 'rosters', `matchups/${week}`].map(p => dash.fetchSleeperJson(`league/${dash.SLEEPER_LEAGUE_ID}/${p}`)));
+  const [users, rosters, matchups, league, winners, losers] = await Promise.all(['users', 'rosters', `matchups/${week}`, '', 'winners_bracket', 'losers_bracket']
+    .map(p => dash.fetchSleeperJson(`league/${dash.SLEEPER_LEAGUE_ID}${p ? '/' + p : ''}`)));
   const uname = {}; users.forEach(u => { uname[u.user_id] = dash.SLEEPER_USERNAME_TO_MANAGER[u.display_name] || u.display_name; });
   const mgr = {}; rosters.forEach(r => { mgr[r.roster_id] = uname[r.owner_id]; });
-  const byM = {}; matchups.forEach(r => { if (r.matchup_id != null) (byM[r.matchup_id] = byM[r.matchup_id] || []).push(r); });
-  const pairs = Object.keys(byM).sort((a, b) => a - b).map(k => byM[k]).filter(p => p.length === 2);
+  // Playoff weeks pair from the bracket (Sleeper's matchup_id can lag behind it) -- same as the scoreboard.
+  const pairs = dash.weekPairs(matchups, week, league.settings && league.settings.playoff_week_start, winners, losers);
   if (!pairs.length) { console.error(`No Week ${week} matchups in Sleeper yet`); process.exit(1); }
 
   // H2H only from games before this week, as the page would have it before kickoff.
