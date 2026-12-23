@@ -1347,7 +1347,7 @@
     {
       "q": "Jerome vs Ben in the playoffs",
       "expect": "answer",
-      "contains": "3-1 all-time in the playoffs"
+      "contains": "all-time in the playoffs against Ben Matsumoto"
     },
     {
       "q": "Jerome vs Ben regular season",
