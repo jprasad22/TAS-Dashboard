@@ -1744,7 +1744,7 @@ document.getElementById('seasonNumberLabel').textContent = `SEASON #${CURRENT_SE
 // "Last updated" = when this file was last changed, not page-load time. Update BUILD_DATE with
 // every change to this file. Date only, no time of day (a guessed clock time was wrong before),
 // and use the Eastern-time date -- a UTC clock shows tomorrow's date after 8 PM Eastern.
-const BUILD_DATE = "2026-12-15";
+const BUILD_DATE = "2026-12-23";
 document.getElementById('lastRefreshed').textContent = 'Last updated ' + new Date(BUILD_DATE + 'T12:00:00').toLocaleDateString('en-US', {
   month: 'short', day: 'numeric', year: 'numeric',
 });
@@ -2707,7 +2707,9 @@ renderPowerRankings();
 // final week pairs adjacent ranks (1v2, 3v4, ...). The structure is read from each season's actual
 // games, not a fixed template -- 2025's consolation bracket started a round earlier than before.
 function buildPlayoffSeasonSelect() {
-  const seasons = [...new Set(GAMES.filter(g => g.type === 'playoff').map(g => g.season))].sort((a, b) => b - a);
+  // Finished seasons only: the labels need Playoff Standings. The live brackets cover a season in progress.
+  const finished = getFinishedSeasons();
+  const seasons = [...new Set(GAMES.filter(g => g.type === 'playoff' && finished.has(g.season)).map(g => g.season))].sort((a, b) => b - a);
   document.getElementById('playoffRangeLabel').textContent = `Playoff bracket data covers ${seasons[seasons.length - 1]}–${seasons[0]}`;
   const sel = document.getElementById('playoffSeason');
   sel.innerHTML = seasons.map(s => `<option value="${s}">${s}</option>`).join('');
